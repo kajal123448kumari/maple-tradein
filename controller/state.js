@@ -1,3 +1,4 @@
+import config from "../utils/config/index.js";
 import { sequelize } from "../utils/db/index.js";
 import nodemailer from "nodemailer"
 
@@ -46,7 +47,7 @@ export const findCityStores = async (req, res) => {
 
 export const findProductsAccordingToBrand = async (req, res) => {
   try {
-    const { type ,subBrand} = req.query;
+    const { type, subBrand } = req.query;
     if (!type)
       return res.status(400).json({ message: "Missing required fields!" });
     let response;
@@ -63,16 +64,16 @@ export const findProductsAccordingToBrand = async (req, res) => {
       response = await sequelize.query(`select distinct modelName FROM 
       mx_tradein_others order by modelName ASC`);
     } else if (type == "android") {
-      if(!subBrand){
- response = await sequelize.query(
-        `select distinct brandName from mx_tradein_iphone_android where brandName != 'Apple'`
-      )
-      }else{
+      if (!subBrand) {
         response = await sequelize.query(
-        `select brandName, modelName from mx_tradein_iphone_android where brandName = '${subBrand}' `
-      );
+          `select distinct brandName from mx_tradein_iphone_android where brandName != 'Apple'`
+        )
+      } else {
+        response = await sequelize.query(
+          `select brandName, modelName from mx_tradein_iphone_android where brandName = '${subBrand}' `
+        );
       }
-      
+
       // response = await sequelize.query(`select distinct modelName FROM mx_tradein_iphone_android
       //   WHERE brandName != 'Apple' ORDER BY brandName ASC, modelName ASC`)
     }
@@ -104,25 +105,25 @@ export const findVariants = async (req, res) => {
       // mx_tradein_macbook where modelName = '${modelName}'`);
       let query = `select storage, processor, screenSize FROM 
        mx_tradein_macbook where modelName = '${modelName}'`;
-      if (storage && !processor && !screenSize ) {
+      if (storage && !processor && !screenSize) {
         query = `select storage, processor, screenSize FROM 
        mx_tradein_macbook where modelName = '${modelName}' and storage='${storage}'`;
-      }else if(storage && processor && !screenSize){
-query = `select processor, screenSize,A, B, C, D FROM 
+      } else if (storage && processor && !screenSize) {
+        query = `select processor, screenSize,A, B, C, D FROM 
        mx_tradein_macbook where modelName = '${modelName}' and storage='${storage}' and processor = '${processor}'`;
-      }else if(storage && processor && screenSize){
+      } else if (storage && processor && screenSize) {
         query = `select storage, processor, screenSize, A, B, C, D FROM 
        mx_tradein_macbook where modelName = '${modelName}' and storage='${storage}' 
        and processor = '${processor}' and screenSize='${screenSize}'`;
       }
       response = await sequelize.query(query)
-    }else if(type=="others"){
+    } else if (type == "others") {
       response = await sequelize.query(`select variant, A,B,C,D  FROM 
       mx_tradein_others where modelName='${modelName}'`)
-      }else{
+    } else {
       response = await sequelize.query(`select  modelName ,variant FROM 
       mx_tradein_iphone_android where modelName = '${modelName}' and brandName = '${brandName}'`);
-      }
+    }
     return res.status(200).json({
       message: "Variant fetched successfull!",
       data: response[0],
@@ -139,29 +140,29 @@ export const findPriceAccordingToInput = async (req, res) => {
   try {
     const { type, modelName, variant, input, processor, screenSize } =
       req.query;
-      console.log("req.query",req.query);
-      
+    console.log("req.query", req.query);
+
     if (!type || !modelName || !variant || !input)
       return res.status(400).json({ message: "Missing required fields!" });
     let response;
     if (type == "ipad") {
       response = await sequelize.query(`select ${input} FROM 
       mx_tradein_ipad where modelName = '${modelName}' and variant = '${variant}'`);
-    }else if (type == "macbook") {
+    } else if (type == "macbook") {
       response = await sequelize.query(`select ${input} FROM 
        mx_tradein_macbook where modelName = '${modelName}' and storage='${variant}' 
        and processor = '${processor}' and screenSize='${screenSize}'`);
-    }else if(type=="others"){
+    } else if (type == "others") {
       let variantIncoming = req.query.variant;
 
-  // Fix only the spaces that replaced '+'
-  // Logic: if original "+" is lost, it's between non-space characters
-  let variantFixed = variantIncoming.replace(/(?<=\w) (?=\w)/g, "+");
+      // Fix only the spaces that replaced '+'
+      // Logic: if original "+" is lost, it's between non-space characters
+      let variantFixed = variantIncoming.replace(/(?<=\w) (?=\w)/g, "+");
       console.log(variantFixed);
-      
+
       response = await sequelize.query(`select ${input} FROM 
       mx_tradein_others where modelName='${modelName}' and variant = '${variantFixed}'`)
-    }else{
+    } else {
       response =
         await sequelize.query(`select ${input} from mx_tradein_iphone_android 
        where modelName = '${modelName}' and variant = '${variant}'`);
@@ -199,18 +200,18 @@ export const findProductsByBrand = async (req, res) => {
   }
 };
 
-export const addTradeInData = async(req,res) => {
+export const addTradeInData = async (req, res) => {
   try {
     const {
-    fullName, email,phone,stateID,cityID,store,otherStore,condition,
-    productImage,price,device,storage,processor,screensize } = req.body
+      fullName, email, phone, stateID, cityID, store, otherStore, condition,
+      productImage, price, device, storage, processor, screensize } = req.body
 
-    const attributes = {storage,processor,screensize}
+    const attributes = { storage, processor, screensize }
     let tempstore = store
-    if(store=="other") tempstore = otherStore 
+    if (store == "other") tempstore = otherStore
     const newEntry = {
-       fullName, email,phone,customerType : "Walk-in",stateID,cityID,store:tempstore,
-    productImage,device,deviceCondition :condition,attributes :JSON.stringify(attributes),price
+      fullName, email, phone, customerType: "Walk-in", stateID, cityID, store: tempstore,
+      productImage, device, deviceCondition: condition, attributes: JSON.stringify(attributes), price
     }
     const query = ` INSERT INTO mx_tradein_campaign_leads
   ( fullName, email, phone, customerType, stateID, cityID, store, device, deviceCondition,
@@ -218,29 +219,28 @@ export const addTradeInData = async(req,res) => {
   VALUES (:fullName, :email, :phone, :customerType, :stateID, :cityID, :store, :device,
    :deviceCondition, :attributes, :price, NOW())`;
 
-    const newTradeIn = await sequelize.query(query,{replacements:newEntry})
-    console.log("newTradeInnewTradeIn",newTradeIn);
-    await sendEmail(email,fullName,condition,price,phone,storage,device)
-     return res
+    const newTradeIn = await sequelize.query(query, { replacements: newEntry })
+    console.log("newTradeInnewTradeIn", newTradeIn);
+    await sendEmail(email, fullName, condition, price, phone, storage, device)
+    return res
       .status(201)
-      .json({ message: "Data added successfully!",data:newTradeIn });
+      .json({ message: "Data added successfully!", data: newTradeIn });
   } catch (error) {
-     return res
+    return res
       .status(500)
       .json({ message: "Something went wrong!", error: error.message });
   }
 }
 
-const sendEmail = async(email,name,condition,price,phone,storage,device) =>{
+const sendEmail = async (email, name, condition, price, phone, storage, device) => {
   try {
     let conditionText;
-    if (condition=="A") conditionText = "Very Good"
-    else if (condition=="B") conditionText = "Good"
-    else if (condition=="B") conditionText = "Fair"
-    else conditionText = "Very Bad"
+    if (condition == "A") conditionText = "Fair"
+    else if (condition == "B") conditionText = "Good"
+    else if (condition == "C") conditionText = "Superb"
+    else conditionText = "Other"
 
-     console.log("true-----",conditionText);
-     const formattedPrice = `₹${price.toLocaleString('en-IN')}`;
+    const formattedPrice = `₹${price.toLocaleString('en-IN')}`;
     let htmlTemplate = `
     <!DOCTYPE html
   PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -416,9 +416,9 @@ const sendEmail = async(email,name,condition,price,phone,storage,device) =>{
                                               <table width="100%" border="0" cellspacing="0" cellpadding="0"
                                                 bgcolor="#ffffff" style="overflow: hidden;">
                                                 <tr>
-                                                  <td>
+                                                  <td style="text-align: center;">
                                                     <img
-                                                      src="https://maplestore-stage.s3.amazonaws.com/production/products/iphone16/i16_plus/i16_plus_1.png"
+                                                      src="https://storage.googleapis.com/ens-shopifyapps.appspot.com/mbl.png"
                                                       alt="" width="150px" height="200px"
                                                       style="object-fit: cover;vertical-align: middle;" />
                                                   </td>
@@ -489,7 +489,7 @@ const sendEmail = async(email,name,condition,price,phone,storage,device) =>{
                                                                   font-weight: 600;
                                                                   font-family: Arial, sans-serif;
                                                                   ">
-                                            ${condition}
+                                            ${conditionText}
                                           </td>
                                         </tr>
                                         <tr>
@@ -890,22 +890,23 @@ const sendEmail = async(email,name,condition,price,phone,storage,device) =>{
 
 </html>`
     const transport = nodemailer.createTransport({
-      service:"gmail",
-        auth: {
-            user: 'kajal.kumari@ens.enterprises', // Your email address
-            pass: 'zxsrusujjschettl', // Your email password or app-specific password
-        },
+      service: "gmail",
+      auth: {
+        user: config.email_user,
+        pass: config.email_password,
+      },
     })
+
     const mailoptions = {
-        from: 'kajal.kumari@ens.enterprises', 
-        to: email, 
-        subject: "Trade-in Campaign Leads Report", 
-        html: htmlTemplate, 
+      from: config.email_user,
+      to: email,
+      subject: "Trade-in Campaign Leads Report",
+      html: htmlTemplate,
     }
     const sent = await transport.sendMail(mailoptions)
-    console.log("Sent mail",sent.response);
-    
+    console.log("Sent mail", sent.response);
+
   } catch (error) {
-    console.error("Error sending email",error.message);
+    console.error("Error sending email", error.message);
   }
 }
